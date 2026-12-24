@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>高光回放 · 镜头试验台</title>
+  <link rel="stylesheet" href="./styles.css?v=demo-nav-20261201">
+<link rel="stylesheet" href="../toolbox.css">
+</head>
+<body data-toolbox>
+<nav class="pt-toolbox-nav" aria-label="工具台导航"><a href="../">工具台</a><div class="pt-toolbox-links"><a href="../replay/" aria-current="page">高光回放</a><a href="../skills/">技能演示</a><a href="../charge/">ChargeT 曲线</a><a href="../playbook/">对手战术画板</a><a href="../usage/">Codex 用量台</a></div></nav>
+
+  <main class="app-shell">
+    <header class="page-header">
+      <div>
+        <h1>高光回放 · 镜头试验台</h1>
+        <p class="page-subtitle">先看主角亮相，再看回放中的高光词条轮播；同组逐条展示，后续事件覆盖旧词条。</p>
+      </div>
+      <span class="demo-badge">线框示例 · 非游戏实录</span>
+    </header>
+
+    <div class="workbench">
+      <div class="play-column">
+        <section class="panel scenario-panel" aria-labelledby="scenario-heading">
+          <h2 id="scenario-heading">回放场景</h2>
+          <div id="scenario-list" class="scenario-list" role="tablist" aria-label="选择演示场景"></div>
+          <p id="scenario-description" class="scenario-description"></p>
+        </section>
+
+        <section id="replay-panel" class="panel player-panel" aria-labelledby="preview-heading">
+          <div class="section-heading">
+            <h2 id="preview-heading">线框预览</h2>
+            <div class="player-legend" aria-label="示例颜色说明">
+              <span><i class="legend-dot protagonist" aria-hidden="true"></i>主角</span>
+              <span><i class="legend-dot opponent" aria-hidden="true"></i>对手</span>
+              <span><i class="legend-dot slow" aria-hidden="true"></i>慢放</span>
+            </div>
+          </div>
+
+          <p class="section-hint">下方画框只展示回放画面；镜头、速度、输入次数等演示信息放在画框外。</p>
+          <h3>演示信息（不属于游戏UI）</h3>
+          <dl class="hud" aria-label="画框外的演示信息" aria-live="off">
+            <div class="hud-item">
+              <dt>当前镜头</dt>
+              <dd id="camera-name">—</dd>
+            </div>
+            <div class="hud-item">
+              <dt>播放速度</dt>
+              <dd id="playback-rate">—</dd>
+            </div>
+            <div class="hud-item">
+              <dt>回放阶段</dt>
+              <dd id="phase-name">—</dd>
+            </div>
+            <div class="hud-item">
+              <dt>关注球员</dt>
+              <dd id="viewed-player">—</dd>
+            </div>
+            <div class="hud-item">
+              <dt>输入过程</dt>
+              <dd id="action-status" aria-live="off">—</dd>
+            </div>
+            <div class="hud-item">
+              <dt>片段过程</dt>
+              <dd id="sequence-status" aria-live="off">—</dd>
+            </div>
+          </dl>
+
+          <div id="stage" class="stage" data-layout="portrait" data-phase="intro">
+            <canvas id="replay-canvas" role="img" aria-label="网球高光回放线框动画，示例画面由演示程序绘制">浏览器需要支持 Canvas 才能显示线框回放。</canvas>
+            <div class="replay-ui">
+              <button id="replay-skip" class="replay-skip" type="button" aria-label="跳过高光回放">跳过 <span aria-hidden="true">›</span></button>
+              <div id="intro-card" class="intro-card" aria-label="主角亮相信息">
+                <p class="intro-title">本场最佳</p>
+                <p id="intro-player" class="intro-player">球员A</p>
+              </div>
+              <div id="highlight-card" class="highlight-card" aria-label="当前高光词条" hidden>
+                <span id="highlight-name" class="highlight-name"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="playback-bar" role="group" aria-label="回放控制">
+            <button id="play-toggle" class="primary-button" type="button">播放</button>
+            <button id="restart" type="button">重新播放</button>
+            <button id="preview-intro" type="button">看亮相UI</button>
+            <button id="preview-highlights" type="button">看词条轮播</button>
+            <button id="normal-speed" type="button" aria-pressed="false">常速对照</button>
+            <button id="next-operation" type="button" aria-describedby="operation-help">看操作</button>
+            <button id="next-contact" type="button">看碰拍</button>
+            <button id="next-bounce" type="button">看落地</button>
+            <button id="skip-ending" type="button">看结尾转场</button>
+          </div>
+          <p id="operation-help" class="section-hint operation-help">操作窗口较短时，点“看操作”暂停定位，再拖时间轴查看。</p>
+
+          <div class="toggle-grid" role="group" aria-label="回放选项">
+            <div class="check-row">
+              <input id="loop-toggle" type="checkbox" checked>
+              <label for="loop-toggle">循环播放</label>
+            </div>
+            <div class="check-row">
+              <input id="include-intro" type="checkbox" checked>
+              <label for="include-intro">连同开场与转场</label>
+            </div>
+            <div class="check-row">
+              <input id="show-path" type="checkbox" checked>
+              <label for="show-path">显示球路</label>
+            </div>
+            <div class="check-row">
+              <input id="operation-slow-enabled" type="checkbox" checked>
+              <label for="operation-slow-enabled">启用最后一次划动慢放</label>
+            </div>
+          </div>
+
+          <div class="select-grid">
+            <div class="field">
+              <label for="camera-mode">镜头策略</label>
+              <select id="camera-mode">
+                <option value="auto">分阶段：操作游戏视角／跟球／短球落地顶视</option>
+                <option value="dual">两后背机位（击球时切一次）</option>
+                <option value="broadcast">全程击球者背后</option>
+                <option value="follow">全程对面跟球</option>
+                <option value="top">全程顶视（仅作对照）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="layout-mode">画面方向</label>
+              <select id="layout-mode">
+                <option value="portrait" selected>竖屏查看</option>
+                <option value="landscape">横屏线框</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="actor-view">被回放球员</label>
+              <select id="actor-view">
+                <option value="home" selected>本方示例</option>
+                <option value="away">对手示例</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-heading">
+                <label for="base-speed">其余过程速度</label>
+                <output id="base-speed-value" for="base-speed">1.00×</output>
+              </div>
+              <input id="base-speed" type="range" min="0.5" max="2" step="0.25" value="1">
+            </div>
+          </div>
+        </section>
+
+        <section class="panel presentation-panel" aria-labelledby="presentation-heading">
+          <div class="section-heading">
+            <h2 id="presentation-heading">亮相与词条预演</h2>
+            <span class="section-hint">示例词条，非实时高光判定</span>
+          </div>
+          <p class="section-hint">画内只显示亮相姓名、当前词条和跳过。调参区与轮播进度都在画外；1／2／3+条样例用于比较阅读节奏，不代表当前球实际命中这些行为。</p>
+          <div class="select-grid">
+            <div class="field">
+              <label for="highlight-mode">词条演示</label>
+              <select id="highlight-mode">
+                <option value="scene" selected>跟随场景示例</option>
+                <option value="single">1条词条样例</option>
+                <option value="pair">2条词条样例</option>
+                <option value="multiple">3条以上词条样例</option>
+              </select>
+            </div>
+            <div class="check-row">
+              <input id="presentation-sound" type="checkbox">
+              <label for="presentation-sound">词条提示音（合成示意）</label>
+            </div>
+          </div>
+          <div class="term-duration-grid">
+            <div class="field">
+              <label for="term-duration-single">1条时每条（秒）</label>
+              <input id="term-duration-single" type="number" min="0.2" max="8" step="0.1" value="2" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="term-duration-pair">2条时每条（秒）</label>
+              <input id="term-duration-pair" type="number" min="0.2" max="8" step="0.1" value="1.5" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="term-duration-multiple">3条以上时每条（秒）</label>
+              <input id="term-duration-multiple" type="number" min="0.2" max="8" step="0.1" value="0.6" inputmode="decimal">
+            </div>
+          </div>
+          <p id="highlight-status" class="highlight-status" aria-live="off">亮相后按事件显示词条</p>
+          <p class="section-hint">时长按实际播放秒数计算，暂停时词条也暂停。有新词条时覆盖旧组；没有新词条或片段自然结束时，当前这一条播完再结束，不接下一条。点击跳过仍立即转场；视觉和提示音均为预演样式。</p>
+        </section>
+
+        <section class="panel timeline-panel" aria-labelledby="timeline-label">
+          <div class="section-heading">
+            <h2><label id="timeline-label" for="timeline">比赛时间轴</label></h2>
+            <span class="section-hint">以原比赛秒定位</span>
+          </div>
+          <input id="timeline" type="range" min="0" max="10" step="0.01" value="0" aria-describedby="timeline-legend">
+          <div id="shot-track" class="shot-track" role="img" aria-label="原比赛时间上的常速段、慢放段与实际事件"></div>
+          <p id="timeline-legend" class="timeline-legend">灰色：常速 ｜ 橙色：慢放 ｜ 竖线：实际事件</p>
+          <div id="event-buttons" class="event-buttons" role="group" aria-label="跳转到实际事件"></div>
+
+          <dl class="clock-grid">
+            <div class="clock-item">
+              <dt>原比赛位置</dt>
+              <dd><output id="source-clock" for="timeline">—</output></dd>
+            </div>
+            <div class="clock-item">
+              <dt>实际播放已用</dt>
+              <dd><output id="playback-clock">—</output></dd>
+            </div>
+            <div class="clock-item">
+              <dt>选段原比赛时长</dt>
+              <dd><output id="raw-duration" for="clip-start clip-end include-intro">—</output></dd>
+            </div>
+            <div class="clock-item actual-duration">
+              <dt>预计实际播放总耗时</dt>
+              <dd><output id="total-duration" for="clip-start clip-end include-intro hit-enabled hit-speed hit-before hit-after bounce-enabled bounce-speed bounce-before bounce-after operation-slow-enabled operation-speed operation-slow-start operation-slow-end normal-speed base-speed">—</output></dd>
+            </div>
+          </dl>
+          <p id="duration-note" class="duration-note" aria-live="polite"></p>
+
+          <div class="clip-grid">
+            <div class="field">
+              <label for="clip-start">片段起点（原比赛秒）</label>
+              <input id="clip-start" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="clip-end">片段终点（原比赛秒）</label>
+              <input id="clip-end" type="number" min="0" step="0.1" value="10" inputmode="decimal">
+            </div>
+          </div>
+          <div class="clip-actions" role="group" aria-label="片段范围快捷操作">
+            <button id="clip-reset" type="button">恢复场景范围</button>
+            <button id="key-window" type="button">只看最后亮点</button>
+            <button id="export-settings" type="button">导出当前参数</button>
+          </div>
+        </section>
+
+        <details class="panel help-panel">
+          <summary>如何试用这个演示</summary>
+          <p>先看两后背机位连续跟球，短球用固定顶视；再对照常速，调整慢放窗口与片段起止点。</p>
+          <p>示例球路、时间与操作为演示数据，未接游戏、未改文档。</p>
+        </details>
+      </div>
+
+      <aside class="settings-panel" aria-labelledby="settings-heading">
+        <div class="settings-heading">
+          <h2 id="settings-heading">慢放参数</h2>
+          <p>窗口按原比赛秒设置，速度决定实际播放耗时。</p>
+        </div>
+
+        <section class="panel settings-card" aria-labelledby="operation-heading">
+          <div class="section-heading">
+            <h3 id="operation-heading">最后一次划动节奏</h3>
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="operation-speed">划动慢放速度</label>
+              <output id="operation-speed-value" for="operation-speed">0.10×</output>
+            </div>
+            <input id="operation-speed" type="range" min="0.05" max="1" step="0.05" value="0.1">
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <span id="operation-range-label">慢放百分比区间</span>
+              <output id="operation-range-value" for="operation-slow-start operation-slow-end">20%～60%</output>
+            </div>
+            <div id="operation-slow-range" class="dual-range" role="group" aria-labelledby="operation-range-label" aria-describedby="operation-range-help">
+              <div class="dual-range-track" aria-hidden="true"></div>
+              <input id="operation-slow-start" type="range" min="0" max="100" step="1" value="20" aria-label="慢放开始百分比">
+              <input id="operation-slow-end" type="range" min="0" max="100" step="1" value="60" aria-label="慢放结束百分比">
+            </div>
+            <div class="range-scale" aria-hidden="true"><span>0%</span><span>100%</span></div>
+            <p id="operation-range-help" class="section-hint">左控制点调开始，右控制点调结束；也可用方向键微调。</p>
+          </div>
+          <p id="operation-rhythm-note" class="section-hint">最后一次划动20%～60%慢放，60%起手势、球员和球一起恢复1倍，保持到实际触球才进入碰拍慢放。百分比按按下到松手的原比赛时间计算。</p>
+        </section>
+
+        <section class="panel settings-card" aria-labelledby="hit-heading">
+          <div class="section-heading">
+            <h3 id="hit-heading">碰拍慢放</h3>
+            <button id="hit-reset" class="small-button" type="button">恢复默认</button>
+          </div>
+          <div class="check-row">
+            <input id="hit-enabled" type="checkbox" checked>
+            <label for="hit-enabled">启用碰拍慢放</label>
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="hit-speed">碰拍慢放速度</label>
+              <output id="hit-speed-value" for="hit-speed">0.10×</output>
+            </div>
+            <input id="hit-speed" type="range" min="0.05" max="1" step="0.05" value="0.1">
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="hit-before">碰拍前开始（秒）</label>
+              <output id="hit-before-value" for="hit-before">0.05 秒</output>
+            </div>
+            <input id="hit-before" type="range" min="0" max="1.2" step="0.05" value="0.05">
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="hit-after">碰拍后结束（秒）</label>
+              <output id="hit-after-value" for="hit-after">0.15 秒</output>
+            </div>
+            <input id="hit-after" type="range" min="0" max="1.5" step="0.05" value="0.15">
+          </div>
+          <p class="section-hint">操作示例从划动慢放区间结束起，全画面保持1倍到触球；碰拍前窗口只作用于非操作示例，操作示例从实际触球开始慢放。</p>
+        </section>
+
+        <section class="panel settings-card" aria-labelledby="bounce-heading">
+          <div class="section-heading">
+            <h3 id="bounce-heading">落地慢放</h3>
+            <button id="bounce-reset" class="small-button" type="button">恢复默认</button>
+          </div>
+          <div class="check-row">
+            <input id="bounce-enabled" type="checkbox" checked>
+            <label for="bounce-enabled">启用首次落地慢放</label>
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="bounce-speed">落地慢放速度</label>
+              <output id="bounce-speed-value" for="bounce-speed">0.30×</output>
+            </div>
+            <input id="bounce-speed" type="range" min="0.05" max="1" step="0.05" value="0.3">
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="bounce-before">触地前开始（秒）</label>
+              <output id="bounce-before-value" for="bounce-before">0.10 秒</output>
+            </div>
+            <input id="bounce-before" type="range" min="0" max="1.2" step="0.05" value="0.1">
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="bounce-after">触地后结束（秒）</label>
+              <output id="bounce-after-value" for="bounce-after">0.10 秒</output>
+            </div>
+            <input id="bounce-after" type="range" min="0" max="1.5" step="0.05" value="0.1">
+          </div>
+          <p class="section-hint">只慢放所选拍出球后的第一次落地，后续弹地保持原速。</p>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="camera-cut-after">压线／操作示例离拍后切镜（秒）</label>
+              <output id="camera-cut-after-value" for="camera-cut-after">0.18秒</output>
+            </div>
+            <input id="camera-cut-after" type="range" min="0.03" max="0.6" step="0.01" value="0.18">
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="camera-cut-before">其他示例切机位提前量（秒）</label>
+              <output id="camera-cut-before-value" for="camera-cut-before">0.00秒</output>
+            </div>
+            <input id="camera-cut-before" type="range" min="0" max="0.4" step="0.05" value="0">
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="landing-pitch">后背机位俯角</label>
+              <output id="landing-pitch-value" for="landing-pitch">10°</output>
+            </div>
+            <input id="landing-pitch" type="range" min="4" max="28" step="1" value="10">
+          </div>
+          <div class="range-control">
+            <div class="field-heading">
+              <label for="landing-padding">跟球取景留白</label>
+              <output id="landing-padding-value" for="landing-padding">1.10×</output>
+            </div>
+            <input id="landing-padding" type="range" min="1" max="1.6" step="0.05" value="1.1">
+          </div>
+          <p class="section-hint">操作示例：最后一次划动松手后暂停比赛时间，播放0.2秒转场，切到主角身后再击球；离拍后才接对手身后跟球。转场计入实际重演耗时。压线与其他场景镜头保持。</p>
+        </section>
+
+        <section class="panel explanation-card" aria-labelledby="slow-heading">
+          <h3 id="slow-heading">实际慢放占用</h3>
+          <p class="section-hint">原比赛段长与实际播放秒数分开计；场景预期按当前数据计算。</p>
+          <div id="slow-explanation" class="slow-explanation" aria-live="off"></div>
+        </section>
+      </aside>
+    </div>
+    <p id="settings-feedback" class="settings-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+  </main>
+  <script type="module" src="./app.js?v=final-term-20261130"></script>
+
+</body>
+</html>

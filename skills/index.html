@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#142625">
+  <title>ProjectT · 球员技能演示</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23d5ed83'/%3E%3Cpath d='M12 12q35 20 40 40M12 52q35-20 40-40' fill='none' stroke='%23142625' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=demo-nav-20261201">
+<link rel="stylesheet" href="../toolbox.css">
+</head>
+<body data-toolbox>
+<nav class="pt-toolbox-nav" aria-label="工具台导航"><a href="../">工具台</a><div class="pt-toolbox-links"><a href="../replay/">高光回放</a><a href="../skills/" aria-current="page">技能演示</a><a href="../charge/">ChargeT 曲线</a><a href="../playbook/">对手战术画板</a><a href="../usage/">Codex 用量台</a></div></nav>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="技能演示首页"><span class="brand-mark">T<span>↗</span></span><span>PROJECT T<small>球员技能 · 动作预演</small></span></a>
+
+    <div class="header-note"><span class="status-dot"></span>动画沟通原型<span class="divider">/</span>右手持拍示例</div>
+  </header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">球员风格 / 技能动作研究</p><h1>球员技能动作演示<span>。</span></h1></div><p>选择技能，逐段查看动作与发力关系<br>动作、球路、流程说明同步播放</p></section>
+    <nav id="skill-tabs" class="skill-tabs" aria-label="选择球员技能"></nav>
+    <div class="workspace">
+      <section class="viewer-panel" aria-label="动作演示">
+        <div class="viewer-top"><div><span class="section-label">动作预演</span><span id="view-label">侧前视角</span></div><div class="views" role="group" aria-label="相机视角"><button data-view="hero" aria-pressed="true">侧前</button><button data-view="side" aria-pressed="false">侧面</button><button data-view="court" aria-pressed="false">全场</button><button data-view="top" aria-pressed="false">俯视</button></div></div>
+        <div id="stage" class="stage"><canvas id="scene" aria-label="三维球员技能动作与网球轨迹"></canvas><div class="stage-meta"><span id="scene-skill">凌空抽射</span><span class="prototype-badge">程序化动作示意</span></div><div class="stage-bottom"><div id="phase-badge" class="phase-badge"><span id="phase-num">01</span><div><small>当前动作</small><strong id="phase-name">迎前调整</strong></div></div><span class="orbit-hint">拖动旋转 · 滚轮缩放</span></div><div id="loading" class="loading">正在准备球场与角色…</div></div>
+        <div class="playback">
+          <div id="timeline-segments" class="timeline-segments" aria-label="动作分段"></div>
+          <input id="seek" type="range" min="0" max="3.2" step="0.001" value="0" aria-label="播放进度">
+          <div class="timeline-labels"><span id="time-now">0.00 秒</span><span id="time-total">3.20 秒</span></div>
+          <div class="transport"><div class="transport-main"><button id="play" class="primary-button">▶ 播放</button><button id="replay" class="icon-button" title="从头重播">↻ 重播</button><button id="previous" class="icon-button" aria-label="上一关键姿态" title="上一关键姿态">|‹</button><button id="next" class="icon-button" aria-label="下一关键姿态" title="下一关键姿态">›|</button></div><div class="transport-options"><label class="speed-label">速度<select id="speed" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label class="check-label"><input id="loop" type="checkbox">循环</label></div></div>
+          <div class="display-options"><label class="check-label"><input id="trajectory" type="checkbox" checked>球路轨迹</label><label class="check-label"><input id="skeleton" type="checkbox">关节骨架</label><span>空格：暂停 / 继续　← →：逐帧</span></div>
+        </div>
+        <div class="observation"><span>此刻重点</span><p id="current-focus"></p></div>
+      </section>
+      <aside class="description-panel">
+        <div class="skill-heading"><p id="skill-style" class="eyebrow"></p><h2 id="skill-name"></h2><p id="skill-subtitle"></p></div>
+        <section class="effect-block"><h3><span class="mini-icon">↗</span>技能效果</h3><p id="skill-effect"></p><div class="situation"><span>使用情境</span><p id="skill-situation"></p></div></section>
+        <section class="flow-block"><div class="section-heading"><h3>动作流程</h3><span>点击步骤，定位关键姿态</span></div><ol id="steps" class="steps"></ol></section>
+        <section class="focus-block"><h3>动画重点</h3><p id="skill-focus"></p><strong id="skill-cue"></strong></section>
+      </aside>
+    </div>
+    <footer><span id="skill-scope"></span><p>复用高光回放示例的三维球场、角色与相机基础；此页为美术沟通用动作预演，动作时长、球路与幅度为示意，不代表正式数值或成品动画</p></footer>
+  </main>
+  <script type="module" src="app.js"></script>
+
+</body>
+</html>

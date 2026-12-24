@@ -1,0 +1,72 @@
+.pt-toolbox-nav {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 9px clamp(12px, 3.5vw, 52px);
+  background: #14232c;
+  border-bottom: 1px solid #354952;
+  color: #eaf3f2;
+  font: 600 14px/1.4 system-ui, "Microsoft YaHei", sans-serif;
+  text-align: left;
+}
+
+.pt-toolbox-links { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.pt-toolbox-nav a {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pt-toolbox-nav a:hover { background: #2c424b; color: white; }
+.pt-toolbox-nav a[aria-current] { background: #d8ec91; color: #1b2a1c; }
+.pt-toolbox-nav a:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.pt-toolbox-context { font-size: 13px; color: inherit; }
+
+.pt-toolbox-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 10px 16px;
+  margin: 0;
+  background: #eef4e3;
+  color: #293824;
+  font: 13px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+}
+.pt-toolbox-note a { color: #23552e; text-decoration: underline; }
+.pt-toolbox-note[hidden] { display: none; }
+[data-toolbox] #toolbox-usage-live[hidden] { display: none; }
+.pt-toolbox-note button { font: inherit; padding: 4px 10px; cursor: pointer; }
+
+body:has(.pt-toolbox-home) { margin: 0; background: #f4f6f2; }
+.pt-toolbox-home {
+  box-sizing: border-box;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 60px 22px;
+  color: #203131;
+  font: 16px/1.6 system-ui, "Microsoft YaHei", sans-serif;
+}
+.pt-toolbox-eyebrow { color: #416652; font-size: 12px; font-weight: 700; letter-spacing: .15em; }
+.pt-toolbox-home h1 { font-size: clamp(32px, 6vw, 52px); margin: 0; }
+.pt-toolbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; margin-top: 28px; }
+.pt-toolbox-card {
+  display: grid;
+  gap: 5px;
+  padding: 20px;
+  border: 1px solid #dce4d9;
+  border-radius: 10px;
+  background: white;
+  color: inherit;
+  text-decoration: none;
+}
+.pt-toolbox-card:hover { border-color: #46765b; }
+.pt-toolbox-card small { color: #416652; font-variant-numeric: tabular-nums; }
+.pt-toolbox-card strong { font-size: 19px; }
+.pt-toolbox-card span { color: #4d5c55; font-size: 14px; }

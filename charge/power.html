@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5ef">
+  <title>ProjectT · 力度专页</title>
+  <link rel="stylesheet" href="power.css">
+<link rel="stylesheet" href="../toolbox.css">
+</head>
+<body data-toolbox>
+<nav class="pt-toolbox-nav" aria-label="工具台导航"><a href="../">工具台</a><div class="pt-toolbox-links"><a href="../replay/">高光回放</a><a href="../skills/">技能演示</a><a href="../charge/" aria-current="page">ChargeT 曲线</a><a href="../playbook/">对手战术画板</a><a href="../usage/">Codex 用量台</a></div></nav>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="返回 ChargeT 曲线工作台"><span class="brand-mark">T</span><span>PROJECT T <small>交互实验室</small></span></a>
+
+    <span class="local-badge">仅网页模拟 · 不回写工程</span>
+  <a class="pt-toolbox-context" href="./">返回 ChargeT 曲线</a>
+</header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">POWER / TIMING</p><h1>力度专页</h1></div><p>调节蓄力曲线，查看输入时长如何映射到游戏力度。</p></section>
+    <p class="notice">网页模拟：划动仅用于观察交互，不代表游戏内触控、动画或实际手感。</p>
+    <section class="layout">
+      <article class="card input-card">
+        <div class="card-heading"><h2>划动体验</h2><span id="gesture-status" class="status">待划动</span></div>
+        <div id="swipe-area" class="swipe-area" role="application" tabindex="0" aria-label="按住并划动，越过有效距离后开始计时，松手定格">
+          <svg id="gesture-svg" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true"><path id="gesture-path"/></svg>
+          <div class="swipe-prompt"><span>↑</span><strong>按住并划动</strong><small>越过 50 px 有效距离后计时</small></div>
+          <span id="distance-readout" class="distance-readout">0 px</span>
+        </div>
+        <p class="helper">计时从越过有效距离开始；松手后定格。网页模拟。</p>
+        <div class="power-readout"><div><span>当前力度</span><strong id="power-value">0%</strong></div><div class="meter" role="progressbar" aria-label="当前力度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="power-fill"></i></div></div>
+        <label class="range-label" for="time-range"><span>时间滑杆</span><output id="time-output">0 ms</output></label>
+        <input id="time-range" type="range" min="0" max="500" value="0" step="1">
+      </article>
+      <article class="card chart-card">
+        <div class="card-heading"><h2>时长 / 力度</h2><div class="legend"><span><i></i>当前</span><span class="baseline-key"><i></i>基线</span></div></div>
+        <div class="chart-wrap"><svg id="curve-chart" viewBox="0 0 760 340" role="img" aria-label="当前力度曲线与基线对比"><g id="chart-grid"></g><path id="baseline-path"/><path id="current-path"/><g id="chart-cursor"></g></svg></div>
+        <div id="landmarks" class="landmarks"></div>
+        <p class="helper">75% 降到 25% 的时间越长，中段越容易控制。此处显示输入力度，不包含球质惩罚。</p>
+      </article>
+    </section>
+    <section class="card settings-card">
+      <div class="card-heading"><div><p class="eyebrow">CONFIGURATION</p><h2>曲线参数</h2></div><div class="actions"><button id="reset-button" type="button">重置默认</button><button id="baseline-button" type="button">设为对照</button></div></div>
+      <div class="fields">
+        <label>降到 0% 的总时长 <span><input data-field="holdFullChargeMs" type="number" step="1"> ms</span></label>
+        <label>起始死区 <span><input data-field="chargeDeadZoneMs" type="number" step="1"> ms</span></label>
+        <label>拐点时间 <span><input data-field="chargeKneeMs" type="number" step="1"> ms</span></label>
+        <label>拐点 ChargeT <span><input data-field="chargeKneeValue" type="number" min="0" max="1" step="0.01"> 0–1</span></label>
+      </div>
+      <p id="validation" class="validation" role="alert" hidden></p>
+      <p class="helper">拐点力度 = 1 − 拐点 ChargeT。比如 ChargeT 为 0.3 时，力度还剩 70%。</p>
+      <label class="helper">导入工程 default.json <input id="preset-file" type="file" accept=".json,application/json"></label>
+      <div class="export-row"><span>仅导出四字段片段；不会回写工程。</span><div class="actions"><button id="copy-button" type="button">复制片段</button><button id="download-button" type="button">下载 JSON</button></div></div>
+      <p id="export-status" class="helper" role="status"></p>
+    </section>
+    <footer><span>PROJECT T / POWER TUNER</span><span>参数只在本页临时生效。</span></footer>
+  </main>
+  <script type="module" src="power.js"></script>
+</body>
+</html>

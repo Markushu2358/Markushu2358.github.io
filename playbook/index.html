@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#112331">
+  <title>对手战术画板 · ProjectT</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:,">
+<link rel="stylesheet" href="../toolbox.css">
+</head>
+<body data-toolbox>
+<nav class="pt-toolbox-nav" aria-label="工具台导航"><a href="../">工具台</a><div class="pt-toolbox-links"><a href="../replay/">高光回放</a><a href="../skills/">技能演示</a><a href="../charge/">ChargeT 曲线</a><a href="../playbook/" aria-current="page">对手战术画板</a><a href="../usage/">Codex 用量台</a></div></nav>
+  <header>
+    <div class="brand">
+      <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><g transform="rotate(38 18 18)"><circle cx="18" cy="18" r="17" fill="#b5f473"/><path d="M9 3Q25 18 9 33M27 3Q11 18 27 33" fill="none" stroke="#112331" stroke-width="2.8"/></g></svg>
+      <div><b>对手战术画板</b><small>PROJECT T &nbsp; / &nbsp; PLAYBOOK</small></div>
+    </div>
+    <nav id="stages" aria-label="比赛阶段"></nav>
+    <div class="file-actions">
+      <button id="open" data-icon="open">打开树</button>
+      <button id="review" data-icon="text">AI 审查文档</button>
+      <button id="export" data-icon="export">导出行为树</button>
+    </div>
+  </header>
+  <aside id="toolbox-playbook-note" class="pt-toolbox-note" hidden>线上默认使用公开示例，示例不能导出为工程树。使用自己的规则时，在「打开树」中选择 ProjectT 工程目录，
+    或打开<a href="http://127.0.0.1:8786/" target="_blank" rel="noopener">本机画板 ↗</a>。
+  </aside>
+  <input id="toolbox-source" type="file" accept=".json,application/json" hidden>
+  <div id="loading" role="status">正在加载画板示例…</div>
+  <main id="workspace" hidden>
+    <aside id="library">
+      <section class="match-settings" aria-label="比赛设置">
+        <label class="match-style">开局球风<select id="matchStyle" aria-describedby="styleHint"></select></label>
+        <p id="styleHint"></p>
+      </section>
+      <section class="styles" aria-label="球风管理">
+        <div class="heading"><h2>对手球风 <span id="styleCount"></span></h2><button id="newStyle" class="soft" data-icon="plus">新球风</button></div>
+        <select id="styleSelect" aria-label="正在编辑的球风"></select>
+        <div class="style-actions">
+          <button id="renameStyle" aria-label="重命名球风">重命名</button>
+          <button id="copyStyle" aria-label="复制球风" data-icon="copy">复制</button>
+          <button id="deleteStyle" aria-label="删除球风" data-icon="delete">删除</button>
+        </div>
+      </section>
+      <div class="heading"><h2>规则列表 <span id="count"></span></h2><button id="new" class="soft" data-icon="plus">新规则</button></div>
+      <div class="source"><span id="origin"></span><span id="filename"></span></div>
+      <div id="list"></div>
+      <div class="library-foot">
+        <button id="base" data-icon="tree">查看未命中时的基础规则</button>
+        <div id="sync" role="status"></div>
+      </div>
+    </aside>
+    <section class="canvas">
+      <div class="canvas-head"><div><span class="status-dot"></span><b id="activeName"></b></div><button id="help" data-icon="help">操作说明</button></div>
+      <div class="field-area">
+        <div id="board"></div>
+        <div id="gridnote">＋ 扩展一格　− 移除分支　界外延伸至场景边界</div>
+      </div>
+      <div id="pins" aria-label="选中控制点"></div>
+      <div id="pointEditor"></div>
+    </section>
+    <aside id="inspector">
+      <div class="inspector-body">
+        <div class="heading"><h2 id="formTitle">规则设置</h2><div class="tools">
+          <button id="reset" title="还原到保存前" aria-label="还原" data-icon="undo"></button>
+          <button id="copy" title="复制为新规则" aria-label="复制规则" data-icon="copy"></button>
+          <button id="remove" title="删除规则" aria-label="删除规则" data-icon="delete"></button>
+        </div></div>
+        <label class="name-field">规则名称<input id="name" maxlength="60" autocomplete="off"></label>
+        <div id="settings"></div>
+        <div id="risks"></div>
+        <div class="description"><h3>规则对照</h3><p id="sentence"></p></div>
+        <section class="trial">
+          <div class="heading"><h3>权重试算</h3><button id="roll" class="soft" data-icon="play">抽一次</button></div>
+          <div id="probability"></div>
+          <p id="picked" role="status"></p>
+          <button id="simulate" data-icon="score">用剧本与比分试算</button>
+        </section>
+      </div>
+      <div class="savebar"><span id="dirty"></span><button id="save" class="primary" data-icon="save">保存规则</button></div>
+    </aside>
+  </main>
+  <dialog id="dialog"><div class="heading"><h2 id="dialogTitle"></h2><button id="close" data-icon="close" aria-label="关闭"></button></div><div id="dialogBody"></div></dialog>
+  <input type="file" id="file" accept=".asset" hidden>
+  <div id="toast" hidden role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

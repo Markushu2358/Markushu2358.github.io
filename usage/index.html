@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Codex 用量台</title>
+  <link rel="stylesheet" href="./dashboard.css">
+  <script src="./dashboard.js" type="module"></script>
+<link rel="stylesheet" href="../toolbox.css">
+</head>
+<body data-toolbox>
+<nav class="pt-toolbox-nav" aria-label="工具台导航"><a href="../">工具台</a><div class="pt-toolbox-links"><a href="../replay/">高光回放</a><a href="../skills/">技能演示</a><a href="../charge/">ChargeT 曲线</a><a href="../playbook/">对手战术画板</a><a href="../usage/" aria-current="page">Codex 用量台</a></div></nav>
+  <header class="top">
+    <div class="shell top-inner">
+      <div class="brand"><span class="logo" aria-hidden="true">▥</span> CODEX / USAGE</div>
+      <span class="local"><i></i> <span id="toolbox-usage-mode">示例数据</span></span>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">用量看板</p>
+        <h1>Codex 用量台</h1>
+        <p class="subtitle">看清 token 花在哪：上下文、缓存，还是模型输出。</p>
+      </div>
+      <button id="refresh" class="refresh" type="button">载入示例</button>
+    </section>
+
+    <aside class="pt-toolbox-note">
+      <button id="toolbox-usage-directory" type="button">选择 Codex 目录</button>
+      <button id="toolbox-usage-reconnect" type="button" hidden>重新授权上次目录</button>
+      <button id="toolbox-usage-import" type="button">导入快照</button>
+      <input id="toolbox-usage-file" type="file" accept=".json,application/json" hidden>
+      <span id="toolbox-usage-hint">选择 <code>.codex</code>（或自定义的 Codex 数据目录）。日志只在浏览器里统计，不上传。</span>
+    </aside>
+    <div class="filters">
+      <label>日统计范围<select id="period"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option><option value="90">近 90 天</option><option value="0">全部时间</option></select></label>
+      <label>项目<select id="project"><option value="">全部项目</option></select></label>
+      <label>模型<select id="model"><option value="">全部模型</option></select></label>
+      <label>代理<select id="agent"><option value="">全部代理</option><option value="main">主代理</option><option value="sub">子代理</option></select></label>
+    </div>
+    <p id="status" class="status" role="status">正在加载示例…</p>
+    <section class="card timeline live" aria-labelledby="live-title">
+      <div class="section-head">
+        <div><h2 id="live-title">Token 用量示例</h2><p>每个点是一条用量日志 · 输入（含缓存）＋输出</p></div>
+        <div class="live-controls">
+          <label>查看范围<select id="live-range"><option value="5">近 5 分钟</option><option value="30" selected>近 30 分钟</option><option value="60">近 1 小时</option><option value="360">近 6 小时</option><option value="1440">近 24 小时</option></select></label>
+          <label id="toolbox-usage-live" hidden>自动刷新<select id="live-refresh"><option value="1">每 1 秒</option><option value="10">每 10 秒</option><option value="30" selected>每 30 秒</option><option value="60">每 60 秒</option></select></label>
+        </div>
+      </div>
+      <div id="live-legend" class="legend live-legend" aria-label="模型图例"></div>
+      <div id="live-chart" class="live-chart" role="group" aria-label="各模型逐条日志用量" aria-describedby="live-detail"></div>
+      <p id="live-detail" class="chart-detail">正在读取实时用量…</p>
+    </section>
+    <section class="metrics" aria-label="用量摘要">
+      <article class="card metric primary"><span>总用量</span><strong id="total">—</strong><small>输入（含缓存）＋输出</small><small class="price" id="price-total">估算 —</small></article>
+      <article class="card metric"><span><i class="swatch fresh"></i>未缓存输入</span><strong id="fresh">—</strong><small>输入 token 扣除缓存</small><small class="price" id="price-fresh">估算 —</small></article>
+      <article class="card metric"><span><i class="swatch cached"></i>缓存输入</span><strong id="cached">—</strong><small id="cache-rate">—</small><small class="price" id="price-cached">估算 —</small></article>
+      <article class="card metric"><span><i class="swatch output"></i>输出</span><strong id="output">—</strong><small id="reasoning">推理计入输出，不重复相加</small><small class="price" id="price-output">估算 —</small></article>
+    </section>
+    <p class="price-note">
+      <a href="https://aws.amazon.com/bedrock/pricing/" target="_blank" rel="noopener noreferrer">AWS Bedrock 公开价</a> ·
+      USD · 2026-12-24 核对 · 按 Standard 估算，不含缓存写入溢价、加速档、代理差价和税费。
+      <span id="price-coverage"></span>
+    </p>
+    <section class="card timeline" aria-labelledby="trend-title">
+      <div class="section-head">
+        <div><h2 id="trend-title">日用量趋势</h2><p id="trend-range">按请求记录日期 · 本机时区</p></div>
+        <div class="legend"><span><i class="swatch fresh"></i>未缓存输入</span><span><i class="swatch cached"></i>缓存输入</span><span><i class="swatch output"></i>输出</span></div>
+      </div>
+      <div id="chart" class="plot"></div>
+      <p id="chart-detail" class="chart-detail"></p>
+    </section>
+    <section class="card breakdown" aria-labelledby="breakdown-title">
+      <div class="section-head"><div><h2 id="breakdown-title">用量明细</h2><p>按总用量从高到低排列。</p></div><label class="group-label">分组方式<select id="group"><option value="model">按模型和代理</option><option value="daily">按日期</option><option value="session">按主对话归并</option></select></label></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col" id="group-header">模型 / 代理</th><th scope="col">未缓存输入</th><th scope="col">缓存输入</th><th scope="col">输出</th><th scope="col">总用量</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <footer>来源：本机 Codex 会话日志 · 未记录的请求无法补计 · 不是 Codely 账单</footer>
+  </main>
+</body>
+</html>
