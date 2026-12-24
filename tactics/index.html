@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打法分析 · ProjectT</title>
+<link rel="stylesheet" href="../toolbox.css">
+<link rel="stylesheet" href="./styles.css">
+<script defer src="./patterns.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<nav class="pt-toolbox-nav" aria-label="工具台导航"><a href="../">工具台</a><div class="pt-toolbox-links"><a href="../replay/">高光回放</a><a href="../skills/">技能演示</a><a href="../charge/">ChargeT 曲线</a><a href="../playbook/">对手战术画板</a><a href="../usage/">Codex 用量台</a><a href="./" aria-current="page">打法分析</a></div></nav>
+<main>
+  <header class="page-head"><p>PROJECT T / TACTICS</p><h1>打法分析</h1><div>看同一颗球怎么打出不同选择。<span id="total"></span></div></header>
+  <div class="layout">
+    <section class="stage" aria-labelledby="pattern-title">
+      <header class="stage-head"><div id="crumb"></div><h2 id="pattern-title"></h2><p id="idea"></p></header>
+      <div class="transport">
+        <div class="buttons"><button id="restart" title="回到第一拍">重置</button><button id="prev" aria-label="上一拍">上一拍</button><button id="play">播放</button><button id="next" aria-label="下一拍">下一拍</button></div>
+        <label>速度 <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      </div>
+      <label class="progress"><span>回合进度</span><input id="seek" type="range" min="0" max="1000" value="0"></label>
+      <div class="court-wrap">
+        <svg id="court" viewBox="0 0 330 492" role="img" aria-label="俯视球场，显示双方跑位、球路和落点"></svg>
+        <div class="legend"><span class="own">我方</span><span class="other">对手</span><span class="bounce">落点</span><span class="movement">虚线：跑位</span></div>
+      </div>
+    </section>
+    <section class="detail" aria-label="逐拍讲解">
+      <h2>这套打法怎么打</h2>
+      <ol id="steps"></ol>
+      <div class="tradeoff"><strong>为什么不总这样打？</strong><p id="cost"></p></div>
+      <div id="related"></div>
+      <p class="note" id="court-note">纸面战术示意，不代表实机球速、时序或物理判定。未落地就截击时，空心标记表示预估落点。</p>
+    </section>
+    <aside class="library" aria-label="打法目录">
+      <h2>打法目录</h2>
+      <label class="search">筛选打法<input id="search" type="search" placeholder="如：反手、上网、接发"></label>
+      <div id="groups" aria-label="一级打法"></div>
+      <div id="patterns"></div>
+    </aside>
+  </div>
+</main>
+</body>
+</html>
