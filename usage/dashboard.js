@@ -33,7 +33,9 @@ let directoryCache = new Map();
 let snapshotMode = "sample";
 const loadDirectoryTools = () => import("./usage-reader.js");
 const modelColors = new Map();
-const palette = ["#245be2", "#087d56", "#8546cf", "#cf3650", "#ba6406", "#00868f", "#a43b85", "#566c20"];
+const palette = ["#80b5ff", "#72d9c2", "#baa8f6", "#ffab91", "#f5cf77", "#86d3ef", "#acd38b", "#f0a6d0"];
+let pieData;
+let compactPie;
 const clock = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const shortClock = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const calendar = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric" });
@@ -130,46 +132,74 @@ function renderPrices(rows) {
 function drawChart(rows, period) {
   const chart = get("chart");
   const detail = get("chart-detail");
+  const legend = get("trend-legend");
   chart.replaceChildren();
+  legend.replaceChildren();
   detail.textContent = "";
-  if (!rows.length) {
+  if (!rows.length && !period) {
     const message = document.createElement("p");
     message.className = "empty";
     message.textContent = "当前筛选条件下没有用量记录。";
     chart.append(message);
     return;
   }
-  const oldest = rows.map(({ day }) => day).sort()[0];
-  const monthly = !period && oldest < daysAgo(119);
-  const groups = aggregate(rows, ({ day }) => monthly ? day.slice(0, 7) : day);
+  const groups = new Map();
+  for (const row of rows) {
+    if (!groups.has(row.day)) groups.set(row.day, new Map());
+    const models = groups.get(row.day);
+    const model = row.model || "未知模型";
+    models.set(model, (models.get(model) || 0) + total(row));
+  }
+  const models = [...new Set(rows.map(({ model }) => model || "未知模型"))].sort();
+  const totalLegend = document.createElement("span");
+  const lineKey = document.createElement("i");
+  lineKey.className = "trend-line-key";
+  totalLegend.append(lineKey, "每日总量");
+  legend.append(totalLegend);
+  for (const model of models) {
+    const item = document.createElement("span");
+    const swatch = document.createElement("i");
+    swatch.className = "swatch";
+    swatch.style.backgroundColor = modelColor(model);
+    item.append(swatch, shortModel(model));
+    item.title = model;
+    legend.append(item);
+  }
   const keys = period
     ? Array.from({ length: period }, (_, index) => daysAgo(period - index - 1))
     : [...groups.keys()].sort();
-  const buckets = keys.map((key) => [key, groups.get(key) || empty()]);
-  const peak = Math.max(1, ...buckets.map(([, usage]) => total(usage)));
-  const width = Math.max(360, buckets.length * 12);
+  const buckets = keys.map((key) => {
+    const usage = groups.get(key) || new Map();
+    return { key, usage, amount: [...usage.values()].reduce((sum, value) => sum + value, 0) };
+  });
+  const peak = buckets.reduce((max, { amount }) => Math.max(max, amount), 1);
+  const width = Math.max(720, buckets.length * 26);
   const stride = width / buckets.length;
   const barWidth = Math.min(stride * .72, 65);
-  const svg = svgElement("svg", { viewBox: `0 0 ${width} 160`, preserveAspectRatio: "none", role: "group", "aria-label": monthly ? "月度用量" : "每日用量" });
+  const ordinate = (amount) => 159 - amount / peak * 151;
+  const svg = svgElement("svg", { viewBox: `0 0 ${width} 164`, preserveAspectRatio: "none", role: "group", "aria-label": "每日用量：模型堆叠柱与每日总量折线" });
   for (const height of [1, 40, 80, 120, 159]) {
     svg.append(svgElement("line", { x1: 0, x2: width, y1: height, y2: height, class: "gridline" }));
   }
   let selected;
-  for (const [index, [key, usage]] of buckets.entries()) {
+  for (const [index, { key, usage, amount }] of buckets.entries()) {
     const left = index * stride;
     const center = left + (stride - barWidth) / 2;
-    const text = `${key} · 总计 ${exact.format(total(usage))} · 未缓存 ${exact.format(fresh(usage))} · 缓存 ${exact.format(usage.cached)} · 输出 ${exact.format(usage.output)}`;
+    const text = [`${key} · 共 ${exact.format(amount)} token`, ...[...usage].sort((left, right) => right[1] - left[1])
+      .map(([model, value]) => `${shortModel(model)} ${exact.format(value)}`)].join(" · ");
     const group = svgElement("g", { "data-key": key, "aria-label": text });
-    if (total(usage)) group.setAttribute("tabindex", "0");
+    group.setAttribute("tabindex", "0");
     const title = svgElement("title", {});
     title.textContent = text;
     group.append(title);
     let top = 159;
-    for (const [name, value] of [["cached", usage.cached], ["fresh", fresh(usage)], ["output", usage.output]]) {
+    if (!amount) group.append(svgElement("rect", { x: center, y: 157, width: barWidth, height: 2, fill: "#c6d1de" }));
+    for (const model of models) {
+      const value = usage.get(model) || 0;
       const height = value / peak * 151;
       if (!height) continue;
       top -= height;
-      group.append(svgElement("rect", { x: center, y: top, width: barWidth, height, class: name }));
+      group.append(svgElement("rect", { x: center, y: top, width: barWidth, height, fill: modelColor(model), "data-model": model }));
     }
     group.append(svgElement("rect", { x: left, y: 0, width: stride, height: 160, class: "hit" }));
     const show = () => {
@@ -183,21 +213,36 @@ function drawChart(rows, period) {
     group.addEventListener("click", show);
     svg.append(group);
   }
+  if (rows.length) {
+    const positions = buckets.map(({ amount }, index) => [(index + .5) * stride, ordinate(amount)]);
+    const overlay = svgElement("g", { class: "trend-total", "aria-hidden": "true" });
+    if (positions.length > 1) overlay.append(svgElement("polyline", { points: positions.map((point) => point.join(",")).join(" ") }));
+    const dots = positions.map(([x, y]) => `M${x} ${y}h0`).join(" ");
+    overlay.append(svgElement("path", { d: dots, class: "trend-dot-outline" }),
+      svgElement("path", { d: dots, class: "trend-dot-center" }));
+    svg.append(overlay);
+  }
   const labels = document.createElement("div");
   labels.className = "plot-labels";
-  for (const key of [...new Set([keys[0], keys[Math.floor(keys.length / 2)], keys.at(-1)])]) {
+  for (const index of new Set([0, Math.floor(keys.length / 2), keys.length - 1])) {
     const label = document.createElement("span");
-    label.textContent = key;
+    label.textContent = keys[index];
+    label.style.left = `${Math.min(94, Math.max(6, (index + .5) / keys.length * 100))}%`;
     labels.append(label);
   }
   chart.append(svg, labels);
-  detail.textContent = `${monthly ? "按月汇总" : "按日汇总"} · 悬停柱形或用 Tab 查看精确值`;
+  detail.textContent = rows.length ? "悬停、点击或用 Tab 查看当天的模型用量。" : "这个范围或筛选下没有用量记录。";
+}
+
+function shortModel(model) {
+  return model.replace(/^bedrock_mantle\/openai\./, "").replace(/^global\.openai\./, "") +
+    (model.startsWith("global.openai.") ? " · Global" : "");
 }
 
 function modelColor(model) {
   if (!modelColors.has(model)) {
     const index = modelColors.size;
-    modelColors.set(model, palette[index] || `hsl(${Math.round(index * 137.508) % 360} 65% 36%)`);
+    modelColors.set(model, palette[index] || `hsl(${Math.round(index * 137.508) % 360} 65% 72%)`);
   }
   return modelColors.get(model);
 }
@@ -221,14 +266,15 @@ function nearestPoint(points, timestamp, pointerY, ordinate) {
   return best;
 }
 
-function drawLive(matches) {
+function drawLive() {
+  if (!snapshot) return;
   const chart = get("live-chart");
   const detail = get("live-detail");
   const legend = get("live-legend");
   const end = snapshot.generated_at ?? Date.now();
   const minutes = Number(get("live-range").value);
   const start = end - minutes * 60000;
-  const points = (snapshot.points ?? []).filter((point) => point.timestamp >= start && point.timestamp <= end && matches(point));
+  const points = (snapshot.points ?? []).filter((point) => point.timestamp >= start && point.timestamp <= end);
   const series = new Map();
   let peak = 0;
   for (const point of points) {
@@ -373,6 +419,7 @@ function drawTable(rows) {
   const [header, keyOf] = groupings[type];
   get("group-header").textContent = header;
   const entries = [...aggregate(rows, keyOf)].sort((left, right) => total(right[1]) - total(left[1]));
+  drawBreakdownPie(entries, type);
   const table = get("rows");
   table.replaceChildren();
   for (const [key, usage] of entries) {
@@ -389,6 +436,106 @@ function drawTable(rows) {
   }
 }
 
+function drawBreakdownPie(entries, type) {
+  const chart = get("breakdown-pie");
+  pieData = { entries, type };
+  chart.replaceChildren();
+  const positive = entries.filter(([, usage]) => total(usage) > 0);
+  const sum = positive.reduce((amount, [, usage]) => amount + total(usage), 0);
+  chart.hidden = !sum;
+  if (!sum) return;
+  compactPie = chart.clientWidth < 500;
+  const width = compactPie ? 440 : 660;
+  const height = compactPie ? 240 : 338;
+  const centerX = width / 2;
+  const centerY = height / 2;
+  const radius = compactPie ? 89 : 138;
+  const keyLabel = (key) => {
+    if (type === "model") {
+      const modelKey = key.replace(/ · (?:主|子)代理$/, "");
+      const model = modelKey.replace(/^.*[/.](?=gpt-)/i, "");
+      const match = model.match(/^gpt-(\d+(?:\.\d+)?)-(sol|astra|luna|terra)$/i);
+      const label = match ? `GPT-${match[1]} ${match[2][0].toUpperCase()}${match[2].slice(1).toLowerCase()}` : model;
+      const agent = key.endsWith(" · 子代理") ? "子" : "主";
+      const route = /^bedrock(?:[_-]mantle)?[/.]/i.test(modelKey) ? " (BD)" : "";
+      return `${label}${route} · ${agent}`;
+    }
+    if (type === "session") return key ? `${key.slice(0, 7)}…${key.slice(-4)}` : "未标记对话";
+    return key;
+  };
+  const leading = positive.slice(0, positive.length > palette.length ? palette.length - 1 : palette.length);
+  const slices = leading.map(([key, usage], index) => ({
+    label: keyLabel(key), fullLabel: key || "未标记对话", amount: total(usage),
+    color: palette[index],
+  }));
+  const rest = positive.slice(leading.length);
+  if (rest.length) slices.push({
+    label: `其他（${rest.length} 组）`, fullLabel: `其他（${rest.length} 组）`,
+    amount: rest.reduce((amount, [, usage]) => amount + total(usage), 0), color: "#c5d0e1",
+  });
+  const pie = svgElement("svg", { viewBox: `0 0 ${width} ${height}`, class: "usage-pie", role: "img",
+    "aria-label": "各组用量占比，完整数值见下方表格" });
+  const labels = svgElement("g", { class: "pie-labels" });
+  const callouts = { left: [], right: [] };
+  const point = (angle, distance) => [centerX + Math.cos(angle) * distance, centerY + Math.sin(angle) * distance];
+  function labelAt(slice, x, y, anchor, outside) {
+    const text = svgElement("text", { x, y, "text-anchor": anchor, "dominant-baseline": "middle",
+      class: outside ? "pie-label outside" : "pie-label inside" });
+    text.textContent = slice.label;
+    labels.append(text);
+    const maxWidth = outside ? (anchor === "end" ? x : width - x) - 5 : radius * .95;
+    if (text.getComputedTextLength() > maxWidth) {
+      text.setAttribute("textLength", maxWidth);
+      text.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    }
+  }
+  let angle = -Math.PI / 2;
+  chart.append(pie);
+  pie.append(labels);
+  for (const slice of slices) {
+    const ratio = slice.amount / sum;
+    const sweep = ratio * 2 * Math.PI;
+    const middle = angle + sweep / 2;
+    const start = point(angle, radius).join(" ");
+    const end = point(angle + sweep, radius).join(" ");
+    const wedge = slices.length === 1
+      ? svgElement("circle", { cx: centerX, cy: centerY, r: radius, fill: slice.color })
+      : svgElement("path", { d: `M${centerX} ${centerY} L${start} A${radius} ${radius} 0 ${sweep > Math.PI ? 1 : 0} 1 ${end} Z`, fill: slice.color });
+    wedge.setAttribute("class", "pie-slice");
+    const percentage = ratio < .001 ? "<0.1%" : `${(ratio * 100).toFixed(1)}%`;
+    const title = svgElement("title", {});
+    title.textContent = `${slice.fullLabel} · ${exact.format(slice.amount)} token · ${percentage}`;
+    wedge.append(title);
+    pie.insertBefore(wedge, labels);
+    if (ratio >= (compactPie ? .20 : .145)) {
+      const [x, y] = point(middle, slices.length === 1 ? 0 : radius * .58);
+      labelAt(slice, x, y, "middle", false);
+    } else {
+      const side = Math.cos(middle) < 0 ? "left" : "right";
+      callouts[side].push({ slice, edge: point(middle, radius - 2), elbow: point(middle, radius + 11) });
+    }
+    angle += sweep;
+  }
+  for (const [side, items] of Object.entries(callouts)) {
+    const direction = side === "left" ? -1 : 1;
+    const bend = centerX + direction * (radius + (compactPie ? 17 : 27));
+    const gap = compactPie ? 27 : 33;
+    items.sort((left, right) => left.elbow[1] - right.elbow[1]);
+    for (const [index, item] of items.entries()) {
+      const minimum = index ? items[index - 1].y + gap : 16;
+      item.y = Math.min(height - 18 - (items.length - index - 1) * gap, Math.max(minimum, item.elbow[1]));
+      labels.append(svgElement("polyline", { points: [item.edge, item.elbow, [bend, item.y],
+        [bend + direction * 8, item.y]].map((pair) => pair.join(",")).join(" "), stroke: item.slice.color, class: "pie-leader" }));
+      labelAt(item.slice, bend + direction * 12, item.y, side === "left" ? "end" : "start", true);
+    }
+  }
+}
+
+new ResizeObserver(() => {
+  const chart = get("breakdown-pie");
+  if (pieData && !chart.hidden && (chart.clientWidth < 500) !== compactPie) drawBreakdownPie(pieData.entries, pieData.type);
+}).observe(get("breakdown-pie"));
+
 function matchesFilters(row) {
   const project = get("project").value;
   const model = get("model").value;
@@ -397,12 +544,18 @@ function matchesFilters(row) {
     && (!agent || (agent === "sub") === Boolean(row.parent));
 }
 
-function render() {
-  if (!snapshot) return;
-  const period = Number(get("period").value);
+function dateWindow(period) {
   const lower = period ? daysAgo(period - 1) : "";
   const today = localDay(new Date());
-  const rows = snapshot.rows.filter((row) => row.day >= lower && row.day <= today && matchesFilters(row));
+  return {
+    label: period === 1 ? `${today} · 本机时区` : lower ? `${lower} 至 ${today} · 本机时区` : "全部时间 · 本机时区",
+    rows: snapshot.rows.filter((row) => row.day >= lower && row.day <= today),
+  };
+}
+
+function renderSummary() {
+  if (!snapshot) return;
+  const { label, rows } = dateWindow(Number(get("summary-period").value));
   const usage = rows.reduce(add, empty());
   metric("total", total(usage));
   metric("fresh", fresh(usage));
@@ -411,10 +564,23 @@ function render() {
   renderPrices(rows);
   get("cache-rate").textContent = usage.input ? `占输入 ${(usage.cached / usage.input * 100).toFixed(1)}%` : "当前无输入 token";
   get("reasoning").textContent = `含 ${exact.format(usage.reasoning)} 推理 token`;
-  get("trend-range").textContent = lower ? `${lower} 至 ${today} · 本机时区` : "全部时间 · 本机时区";
+  get("summary-range").textContent = label;
+}
+
+function renderHistory() {
+  if (!snapshot) return;
+  const period = Number(get("period").value);
+  const range = dateWindow(period);
+  const rows = range.rows.filter(matchesFilters);
+  get("trend-range").textContent = `${range.label} · 按模型堆叠`;
   drawChart(rows, period);
   drawTable(rows);
-  drawLive(matchesFilters);
+}
+
+function render() {
+  renderSummary();
+  renderHistory();
+  drawLive();
 }
 
 async function refresh() {
@@ -465,8 +631,9 @@ async function refresh() {
 
 function scheduleRefresh() {
   clearInterval(refreshTimer);
-  if (hosted && !logDirectory) return;
-  refreshTimer = setInterval(() => { if (!document.hidden) refresh(); }, Number(get("live-refresh").value) * 1000);
+  const interval = Number(get("live-refresh").value);
+  if (!interval || (hosted && !logDirectory)) return;
+  refreshTimer = setInterval(() => { if (!document.hidden) refresh(); }, interval * 1000);
 }
 
 function showUsageMode() {
@@ -483,7 +650,7 @@ function syncDirectoryUI() {
   get("toolbox-usage-hint").hidden = active;
   get("toolbox-usage-reconnect").hidden = active || !rememberedDirectory;
   get("toolbox-usage-directory").textContent = active ? "更换 Codex 目录" : "选择 Codex 目录";
-  get("refresh").textContent = active ? "立即刷新" : "载入示例";
+  get("refresh").hidden = !active;
   get("toolbox-usage-live").hidden = !active;
   showUsageMode();
   scheduleRefresh();
@@ -536,7 +703,10 @@ function sampleSnapshot() {
       session: index % 3 ? "demo-main" : "demo-sub", parent: index % 3 ? "" : "demo-main",
     };
   });
-  return { generated_at: now, points, rows: points };
+  const history = Array.from({ length: 12 }, (_, index) => points.slice(0, 6).map((row, sample) => ({
+    ...row, day: daysAgo(index + 1), input: row.input * (2 + (index + sample) % 5),
+  }))).flat();
+  return { generated_at: now, points, rows: [...history, ...points] };
 }
 
 function importSnapshot(value) {
@@ -558,22 +728,44 @@ function importSnapshot(value) {
   options("project", snapshot.rows, "project", "全部项目");
   options("model", snapshot.rows, "model", "全部模型");
   get("period").value = "0";
+  get("summary-period").value = "0";
   render();
   get("status").classList.remove("error");
   get("status").textContent = "当前显示手动导入的快照 · 文件未上传 · 不会实时刷新";
 }
 
-for (const id of ["period", "model", "project", "agent", "group"]) get(id).addEventListener("change", render);
-get("live-range").addEventListener("change", () => { if (snapshot) drawLive(matchesFilters); });
+for (const id of ["period", "model", "project", "agent", "group"]) get(id).addEventListener("change", renderHistory);
+get("summary-period").addEventListener("change", renderSummary);
+get("live-range").addEventListener("change", drawLive);
 get("refresh").addEventListener("click", refresh);
 get("live-refresh").addEventListener("change", () => {
   scheduleRefresh();
   if (!hosted || logDirectory) refresh();
 });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && (!hosted || logDirectory)) refresh();
+  if (!document.hidden && Number(get("live-refresh").value) && (!hosted || logDirectory)) refresh();
 });
 if (hosted) {
+  const sourceMenu = get("source-menu");
+  sourceMenu.addEventListener("click", (event) => {
+    if (event.target.closest("button")) sourceMenu.open = false;
+  });
+  document.addEventListener("click", (event) => {
+    if (!sourceMenu.contains(event.target)) sourceMenu.open = false;
+  });
+  sourceMenu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sourceMenu.open) {
+      sourceMenu.open = false;
+      sourceMenu.querySelector("summary").focus();
+    }
+  });
+  get("toolbox-usage-sample").onclick = async () => {
+    if (loading) return;
+    logDirectory = undefined;
+    directoryCache = new Map();
+    syncDirectoryUI();
+    await refresh();
+  };
   get("toolbox-usage-directory").onclick = async () => {
     if (loading) return;
     try {
