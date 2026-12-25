@@ -108,23 +108,23 @@ export async function scanUsage(files, now = Date.now(), cache = new Map()) {
     scanned++;
     const info = records.find(({ type, payload }) => type === "session_meta" && isObject(payload))?.payload ?? {};
     const session = string(info.id || file.name.slice(8, -6));
-    const previous = sessions.get(session);
-    if (!previous || records.length > previous.records.length
-      || (records.length === previous.records.length && file.lastModified > previous.mtime)) {
-      sessions.set(session, { info, records, mtime: file.lastModified });
-    }
+    if (!sessions.has(session)) sessions.set(session, []);
+    sessions.get(session).push({ info, records, mtime: file.lastModified });
   }
   for (const key of cache.keys()) if (!present.has(key)) cache.delete(key);
   const rows = new Map();
   const points = [];
   const seen = new Set();
-  for (const [session, { info, records, mtime }] of sessions) {
+  const sources = [...sessions].flatMap(([session, copies]) =>
+    copies.sort((left, right) => right.records.length - left.records.length || right.mtime - left.mtime)
+      .map((copy, index) => ({ ...copy, session, supplemental: index > 0 })));
+  for (const { session, supplemental, info, records, mtime } of sources) {
     const parent = string(info.parent_thread_id || info.source?.subagent?.thread_spawn?.parent_thread_id);
     const provider = string(info.model_provider);
     let project = string(info.cwd);
     let model = string(info.model);
     let previous = counts();
-    const modern = records.some(({ type, payload }) => type === "token_usage_record"
+    const modern = supplemental || records.some(({ type, payload }) => type === "token_usage_record"
       && (isObject(payload?.usage) || isObject(payload?.thread_token_usage)));
     for (const { type, timestamp, payload } of records) {
       if (!isObject(payload)) {
@@ -141,6 +141,7 @@ export async function scanUsage(files, now = Date.now(), cache = new Map()) {
       if (modern && type === "token_usage_record") {
         if (string(payload.thread_id || session) !== session) continue;
         const response = string(payload.response_id);
+        if (supplemental && (!response || !isObject(payload.usage))) continue;
         if (response && seen.has(response)) continue;
         if (response) seen.add(response);
         perResponse = payload.usage;
